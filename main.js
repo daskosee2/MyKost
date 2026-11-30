@@ -1,21 +1,5 @@
 
-/* My Kost - js/main.js : Inisialisasi aplikasi dan sesi Supabase */
-
-function normalizeState(state){
-  state=state&&typeof state==='object'?state:{};
-
-  /* Pastikan semua data utama berbentuk array */
-  if(!Array.isArray(state.units))state.units=[];
-  if(!Array.isArray(state.tenants))state.tenants=[];
-  if(!Array.isArray(state.payments))state.payments=[];
-  if(!Array.isArray(state.tx))state.tx=[];
-  if(!Array.isArray(state.maint))state.maint=[];
-
-  /* Pastikan template pesan tersedia */
-  if(!state.tpl)state.tpl=TPL;
-
-  return state;
-}
+/* My Kost - main.js : Inisialisasi aplikasi dan sesi Supabase */
 
 (async()=>{
   try{
@@ -25,11 +9,13 @@ function normalizeState(state){
     if(error)throw error;
 
     if(data.session){
-      S=await load();
+      /* Muat state dari database */
+      const loaded=await load();
 
       /* Akun baru menggunakan data kosong */
-      if(!S){
-        S={
+      S=loaded
+        ?normalizeState(loaded)
+        :normalizeState({
           demo:false,
           units:[],
           tenants:[],
@@ -37,31 +23,21 @@ function normalizeState(state){
           tx:[],
           maint:[],
           tpl:TPL
-        };
-      }
+        });
 
-      /* Normalisasi sebelum fungsi lain memakai data */
-      S=normalizeState(S);
-
-      /* Muat foto hanya jika data unit tersedia */
-      try{
-        await loadPhotos();
-      }catch(photoError){
-        console.error('Gagal memuat foto unit:',photoError);
-      }
-
+      /* Pastikan template tersedia */
       S.tpl=S.tpl||TPL;
 
-      /* Sinkronkan status unit */
-      try{
-        syncUnits();
-      }catch(syncError){
-        console.error('Gagal sinkronisasi unit:',syncError);
-      }
+      /* Muat foto setelah state siap */
+      await loadPhotos();
 
+      /* Sinkronisasi status unit */
+      syncUnits();
+
+      /* Profil pemilik */
       S.auth={u:'Fadhil'};
 
-      /* Buka dashboard */
+      /* Buka Dashboard */
       nav();
 
     }else{
