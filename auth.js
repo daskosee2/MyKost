@@ -1,4 +1,3 @@
-
 /* My Kost - auth.js : Login menggunakan Supabase Auth */
 
 /* Profil pemilik */
@@ -225,29 +224,56 @@ function gate(){
     gate.n=0;
     gate.t=0;
 
-    S=normalizeState(S);
-    S.auth={u:'Fadhil'};
-
     try{
-      sessionStorage.setItem('kk-ok','1');
-    }catch(x){
-      console.warn('Session storage tidak tersedia:',x);
-    }
+      /* Muat state dari Supabase */
+      const loaded=await load();
 
-    L.hidden=true;
-    L.innerHTML='';
+      /* Siapkan state akun */
+      S=loaded
+        ?normalizeState(loaded)
+        :normalizeState({
+          demo:false,
+          units:[],
+          tenants:[],
+          payments:[],
+          tx:[],
+          maint:[],
+          tpl:TPL
+        });
 
-    /* Tahap 3: Tampilkan dashboard
-       Tidak memanggil persist() saat login,
-       agar state data unit tidak dipaksa tersimpan
-       sebelum siap. */
-    try{
+      /* Pastikan template tersedia */
+      S.tpl=S.tpl||TPL;
+
+      /* Muat foto unit */
+      await loadPhotos();
+
+      /* Sinkronisasi status unit */
+      syncUnits();
+
+      /* Profil pemilik */
+      S.auth={u:'Fadhil'};
+
+      /* Penanda sesi */
+      try{
+        sessionStorage.setItem('kk-ok','1');
+      }catch(x){
+        console.warn('Session storage tidak tersedia:',x);
+      }
+
+      /* Tahap 3: Buka dashboard */
+      L.hidden=true;
+      L.innerHTML='';
+
       nav();
       toast('Selamat datang');
 
     }catch(x){
-      console.error('Login berhasil, gagal membuka dashboard:',x);
-      toast('Login berhasil, tetapi dashboard gagal dimuat. Refresh halaman.',1);
+      console.error('Login berhasil, gagal memuat dashboard:',x);
+
+      err('Login berhasil, tetapi data gagal dimuat. Coba refresh halaman.');
+
+      btn.disabled=false;
+      btn.textContent='Masuk';
     }
   };
 
