@@ -311,9 +311,17 @@ async function loadPhotos(){
 
   if(!session)return;
 
+  /* Proteksi jika state atau units belum tersedia */
+  if(!S||!Array.isArray(S.units)){
+    console.warn('Data unit belum tersedia, foto tidak dimuat.');
+    return;
+  }
+
   const ownerId=session.user.id;
 
   await Promise.all(S.units.map(async u=>{
+    if(!u||!u.id)return;
+
     try{
       const path=ownerId+'/'+u.id+'.jpg';
 
