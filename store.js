@@ -133,6 +133,19 @@ function seed(){
 
 /* ---------- memuat data aplikasi ---------- */
 
+function normalizeState(data){
+  const s=data&&typeof data==='object'?data:{};
+
+  if(!Array.isArray(s.units))s.units=[];
+  if(!Array.isArray(s.tenants))s.tenants=[];
+  if(!Array.isArray(s.payments))s.payments=[];
+  if(!Array.isArray(s.tx))s.tx=[];
+  if(!Array.isArray(s.maint))s.maint=[];
+
+  s.tpl=s.tpl||TPL;
+
+  return s;
+}
 async function load(){
   try{
     const {data,error}=await supabaseClient.auth.getSession();
@@ -151,9 +164,11 @@ async function load(){
       if(cloudError)throw cloudError;
 
       if(cloudData&&cloudData.state){
-        mode='cloud';
-        return cloudData.state;
-      }
+  mode='cloud';
+  return normalizeState(cloudData.state);
+}
+
+       
 
       // Migrasi data lokal jika tersedia
       const local=localStorage.getItem('kontrakanku');
@@ -171,7 +186,7 @@ async function load(){
         if(saveError)throw saveError;
 
         mode='cloud';
-        return state;
+return normalizeState(state);
       }
 
       mode='cloud';
@@ -187,7 +202,7 @@ async function load(){
   try{
     const j=localStorage.getItem('kontrakanku');
 
-    if(j)return JSON.parse(j);
+    if(j)return normalizeState(JSON.parse(j));
 
   }catch(e){
     console.error('Gagal membaca data lokal:',e);
@@ -199,6 +214,7 @@ async function load(){
 /* ---------- menyimpan data aplikasi ---------- */
 
 function persist(){
+  S=normalizeState(S);
   clearTimeout(tmr);
 
   tmr=setTimeout(async()=>{
@@ -249,6 +265,8 @@ function persist(){
 /* ---------- menyimpan foto ke Supabase Storage ---------- */
 
 async function savePhotos(){
+  S=normalizeState(S);
+   
   const {data,error:sessionError}=await supabaseClient.auth.getSession();
 
   if(sessionError)throw sessionError;
@@ -311,17 +329,12 @@ async function loadPhotos(){
 
   if(!session)return;
 
-  /* Proteksi jika state atau units belum tersedia */
-  if(!S||!Array.isArray(S.units)){
-    console.warn('Data unit belum tersedia, foto tidak dimuat.');
-    return;
-  }
+  /* Pastikan struktur state tersedia */
+  S=normalizeState(S);
 
   const ownerId=session.user.id;
 
   await Promise.all(S.units.map(async u=>{
-    if(!u||!u.id)return;
-
     try{
       const path=ownerId+'/'+u.id+'.jpg';
 
@@ -406,6 +419,8 @@ function commit(msg){
 /* ---------- sinkronisasi status unit ---------- */
 
 function syncUnits(){
+  S=normalizeState(S);
+
   S.units.forEach(u=>{
     if(u.status!=='Maintenance'){
       u.status=S.tenants.some(t=>
