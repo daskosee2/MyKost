@@ -39,17 +39,16 @@ const EYE=`<button type="button" class="eye"
 const THEMETG=`<div class="tg" role="group" aria-label="Pilih tema">
   <button type="button" data-th="light" aria-label="Mode terang"
     title="Mode terang" aria-pressed="true">
-    <svg width="18" height="18" viewBox="0 0 24 24"
-      fill="none" stroke="currentColor" stroke-width="1.8"
-      stroke-linecap="round">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
       <circle cx="12" cy="12" r="4"/>
       <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>
     </svg>
   </button>
   <button type="button" data-th="dark" aria-label="Mode gelap"
     title="Mode gelap" aria-pressed="false">
-    <svg width="18" height="18" viewBox="0 0 24 24"
-      fill="none" stroke="currentColor" stroke-width="1.8"
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" stroke-width="1.8"
       stroke-linecap="round" stroke-linejoin="round">
       <path d="M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z"/>
     </svg>
@@ -168,11 +167,15 @@ function gate(){
     const p=f.get('p')||'';
 
     const err=m=>{
-      $('#le').textContent=m;
+      const el=$('#le');
+      if(el)el.textContent=m;
+
       const form=$('#lf');
-      form.classList.remove('sh');
-      void form.offsetWidth;
-      form.classList.add('sh');
+      if(form){
+        form.classList.remove('sh');
+        void form.offsetWidth;
+        form.classList.add('sh');
+      }
     };
 
     if(!u||!p){
@@ -183,7 +186,7 @@ function gate(){
       return err('Terlalu banyak percobaan. Coba lagi dalam 30 detik.');
     }
 
-    /* Username pemilik */
+    /* Validasi username */
     if(u.toLowerCase()!=='fadhil'){
       return err('Nama pengguna atau kata sandi salah');
     }
@@ -192,6 +195,7 @@ function gate(){
     btn.disabled=true;
     btn.textContent='Memproses...';
 
+    /* Tahap 1: Autentikasi Supabase */
     try{
       const {data,error}=await supabaseClient.auth.signInWithPassword({
         email:'dhilzplee@gmail.com',
@@ -200,25 +204,9 @@ function gate(){
 
       if(error)throw error;
 
-      /* Simpan profil tampilan */
-      S.auth={u:'Fadhil'};
-      persist();
-
-      /* Penanda sesi sementara untuk main.js lama */
-      try{
-        sessionStorage.setItem('kk-ok','1');
-      }catch(x){}
-
-      gate.n=0;
-      gate.t=0;
-
-      L.hidden=true;
-      L.innerHTML='';
-
-      nav();
-      toast('Selamat datang');
-
     }catch(x){
+      console.error('Gagal autentikasi:',x);
+
       gate.n=(gate.n||0)+1;
 
       if(gate.n>=5){
@@ -227,8 +215,43 @@ function gate(){
       }
 
       err('Nama pengguna atau kata sandi salah');
+
       btn.disabled=false;
       btn.textContent='Masuk';
+      return;
+    }
+
+    /* Tahap 2: Login sudah berhasil */
+    gate.n=0;
+    gate.t=0;
+
+    S=S||{};
+    S.auth={u:'Fadhil'};
+
+    try{
+      sessionStorage.setItem('kk-ok','1');
+    }catch(x){
+      console.warn('Session storage tidak tersedia:',x);
+    }
+
+    L.hidden=true;
+    L.innerHTML='';
+
+    /* Simpan profil dan data */
+    try{
+      persist();
+    }catch(x){
+      console.error('Gagal menyimpan setelah login:',x);
+    }
+
+    /* Tahap 3: Tampilkan dashboard */
+    try{
+      nav();
+      toast('Selamat datang');
+
+    }catch(x){
+      console.error('Login berhasil, gagal membuka dashboard:',x);
+      toast('Login berhasil, tetapi dashboard gagal dimuat. Refresh halaman.',1);
     }
   };
 
