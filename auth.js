@@ -225,7 +225,7 @@ function gate(){
     gate.n=0;
     gate.t=0;
 
-    S=S||{};
+    S=normalizeState(S);
     S.auth={u:'Fadhil'};
 
     try{
