@@ -237,14 +237,10 @@ function gate(){
     L.hidden=true;
     L.innerHTML='';
 
-    /* Simpan profil dan data */
-    try{
-      persist();
-    }catch(x){
-      console.error('Gagal menyimpan setelah login:',x);
-    }
-
-    /* Tahap 3: Tampilkan dashboard */
+    /* Tahap 3: Tampilkan dashboard
+       Tidak memanggil persist() saat login,
+       agar state data unit tidak dipaksa tersimpan
+       sebelum siap. */
     try{
       nav();
       toast('Selamat datang');
